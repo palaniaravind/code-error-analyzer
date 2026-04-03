@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Code Error Analyzer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #b3e7ee;
+            padding: 20px;
+        }
+             
+        h1 {
+            text-align: center;
+            font-size: 54px;
+            text-transform: uppercase;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            font-family: monospace;
+            font-size: 14px;
+            background-color: rgb(248, 250, 250);
+            border-radius: 7px;
+        }
+
+        button {
+            padding: 15px;
+            width: auto;
+            margin-top: 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 12px;
+            text-transform: uppercase;
+            font-weight: 900;
+        }
+
+        button:hover {
+            background-color: #075c0a;
+            cursor: pointer;
+        }
+
+        button:active {
+            background-color: #075c0a;
+        }
+
+        label {
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        select {
+            padding: 10px;
+            margin-top: 20px;
+            background-color: #dce144;
+            border-radius: 12px;
+            font-size: 18px;
+        }
+
+        #output {
+            margin-top: 20px;
+            background: #fff;
+            padding: 5%;
+            border-left: 5px solid red;
+        }
+
+        div#suggestionsBox {
+            margin-top: 20px;
+            background: #fff;
+            padding: 5%;
+            border-left: 5px solid green;
+            display: none;
+        }
+
+        #result {
+            margin-top: 20px;
+        }
+
+        /* Loading spinner */
+        #loading {
+            display: none;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 16px;
+            color: #075c0a;
+            font-weight: bold;
+        }
+
+        /* Welcome bar */
+        #welcomeBar {
+            text-align: right;
+            font-size: 16px;
+            font-weight: bold;
+            color: #075c0a;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Welcome bar shows logged in user -->
+<div id="welcomeBar">👤 Loading...</div>
+
+<header>
+    <h1><b>Error Analyzer</b></h1>
+    <center><h5>Analyzes your code and helps you find errors</h5></center>
+</header>
+
+<label>Select Programming Language:</label>
+<select id="lang">
+    <option value="JAVA">☕ Java (.java)</option>
+    <option value="PYTHON">🐍 Python (.py)</option>
+    <option value="JAVASCRIPT">⚡ JavaScript (.js)</option>
+    <option value="C">⚙️ C/C++ (.c, .cpp)</option>
+    <option value="HTML">🌐 HTML (.html)</option>
+</select>
+
+<br><br>
+
+<label>Enter Code:</label>
+<div class="textarea">
+    <textarea id="code" placeholder="Write your code here..."></textarea>
+    <br>
+    <center>
+        <button onclick="analyze()">🔍 Analyze Code</button>
+        <button onclick="showHistory()">📜 History</button>
+        <button onclick="showSuggestions()">💡 Suggestions</button>
+        <button onclick="logout()">🚪 Logout</button>
+    </center>
+</div>
+
+<!-- Loading indicator -->
+<div id="loading">⏳ Analyzing your code with AI, please wait...</div>
+
+<div id="output">
+    <strong>Error Output:</strong>
+    <p id="errorText">No errors found.</p>
+</div>
+
+<div id="suggestionsBox">
+    <strong>💡 Suggestions:</strong>
+    <ul id="suggestion">
+        <li>Make sure all brackets are properly closed</li>
+    </ul>
+</div>
+
+<div id="result"></div>
+
+<script>
+
+// ─────────────────────────────────────────────
+// SESSION CHECK — redirect to login if not logged in
+// ─────────────────────────────────────────────
+async function checkSession() {
+    try {
+        const res = await fetch('/me', {
+            method: 'GET',
+            credentials: 'include'
+        });
+
+        if (res.status === 401) {
+            window.location.href = '/login.html';
+            return;
+        }
+
+        const data = await res.json();
+
+        // Show welcome message
+        document.getElementById("welcomeBar").innerText =
+            `👤 Welcome, ${data.username || data.email}`;
+
+    } catch (err) {
+        console.error('Session check failed:', err);
+        window.location.href = '/login.html';
+    }
+}
+
+// ─────────────────────────────────────────────
+// ANALYZE — only runs when button is clicked
+// Real-time trigger REMOVED to save API quota
+// ─────────────────────────────────────────────
+async function analyze() {
+    const code = document.getElementById("code").value.trim();
+    const language = document.getElementById("lang").value;
+
+    if (!code) {
+        alert("Please enter some code first!");
+        return;
+    }
+
+    // Show loading, hide old output
+    document.getElementById("loading").style.display = "block";
+    document.getElementById("errorText").innerText = "Analyzing...";
+    document.getElementById("suggestion").innerHTML = "<li>Please wait...</li>";
+
+    try {
+        let res = await fetch("/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ language, code })
+        });
+
+        let data = await res.json();
+
+        if (res.status === 401) {
+            alert("Session expired. Please login again.");
+            window.location.href = "/login.html";
+            return;
+        }
+
+        document.getElementById("errorText").innerText = data.result || "No errors found.";
+        document.getElementById("suggestion").innerHTML = `<li>${data.suggestion || "Code looks good!"}</li>`;
+
+        // Auto show suggestions box after analysis
+        document.getElementById("suggestionsBox").style.display = "block";
+
+    } catch (err) {
+        console.error("Analyze error:", err);
+        document.getElementById("errorText").innerText = "Something went wrong. Please try again.";
+    } finally {
+        // Always hide loading spinner
+        document.getElementById("loading").style.display = "none";
+    }
+}
+
+// ─────────────────────────────────────────────
+// TOGGLE SUGGESTIONS BOX
+// ─────────────────────────────────────────────
+function showSuggestions() {
+    const box = document.getElementById("suggestionsBox");
+    box.style.display = (box.style.display === "none" || box.style.display === "")
+        ? "block"
+        : "none";
+}
+
+// ─────────────────────────────────────────────
+// HISTORY
+// ─────────────────────────────────────────────
+async function showHistory() {
+    const res = await fetch("/history", {
+        method: "GET",
+        credentials: "include"
+    });
+
+    const data = await res.json();
+
+    if (data.message) {
+        alert(data.message);
+        return;
+    }
+
+    if (data.length === 0) {
+        document.getElementById("result").innerHTML = "<p>No history yet.</p>";
+        return;
+    }
+
+    let output = "<h3>📜 Analysis History</h3>";
+    data.forEach(item => {
+        output += `
+        <div style="margin-bottom:15px; background:#fff; padding:15px; border-left:5px solid #4CAF50; border-radius:5px;">
+            <b>Language:</b> ${item.language}<br>
+            <b>Result:</b> ${item.result}<br>
+            <small style="color:gray;">🕐 ${new Date(item.created_at).toLocaleString()}</small>
+        </div>`;
+    });
+
+    document.getElementById("result").innerHTML = output;
+}
+
+// ─────────────────────────────────────────────
+// LOGOUT
+// ─────────────────────────────────────────────
+async function logout() {
+    try {
+        await fetch("/logout", {
+            method: "GET",
+            credentials: "include"
+        });
+    } catch (err) {
+        console.error("Logout error:", err);
+    }
+    window.location.href = "login.html";
+}
+
+// ─────────────────────────────────────────────
+// RUN SESSION CHECK ON PAGE LOAD
+// ─────────────────────────────────────────────
+checkSession();
+
+</script>
+
+</body>
+</html>

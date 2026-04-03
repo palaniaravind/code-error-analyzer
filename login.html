@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Error Analyzer</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: rgb(136,232,235);
+}
+#fieldset {
+    margin: 150px auto;
+    width: fit-content;
+    padding: 20px;
+    border-radius: 12px;
+    background-color: rgb(176,224,230);
+    text-align: center;
+}
+h1 {
+    text-align: center;
+    color: white;
+}
+input {
+    padding: 8px;
+    margin: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>ERROR ANALYZER</h1>
+
+<fieldset id="fieldset">
+<legend><b>LOGIN / REGISTER</b></legend>
+
+<!-- LOGIN -->
+<div id="loginBox">
+<form id="loginForm">
+<label>Email:</label><br>
+<input type="email" id="email" required><br>
+
+<label>Password:</label><br>
+<input type="password" id="password" required><br>
+
+<input type="submit" value="Login">
+</form>
+
+<p>Don't have an account?
+<a href="#" onclick="showRegister()">Register</a></p>
+</div>
+
+<!-- REGISTER -->
+<div id="registerBox" style="display:none;">
+<form id="registerForm">
+<label>Email:</label><br>
+<input type="email" id="regemail" required><br>
+
+<label>Username:</label><br>
+<input type="text" id="username" required><br>
+
+<label>Password:</label><br>
+<input type="password" id="regpassword" required><br>
+
+<input type="submit" value="Register">
+</form>
+
+<p>Already have an account?
+<a href="#" onclick="showLogin()">Login</a></p>
+</div>
+
+</fieldset>
+
+<script>
+
+// SWITCH FORMS
+function showRegister() {
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("registerBox").style.display = "block";
+}
+
+function showLogin() {
+    document.getElementById("loginBox").style.display = "block";
+    document.getElementById("registerBox").style.display = "none";
+}
+
+// LOGIN
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const response = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+            email: document.getElementById("email").value,
+            pass: document.getElementById("password").value
+        })
+    });
+
+    const data = await response.json();
+
+    if (data.message === "Login successful") {
+        window.location.href = "index.html";
+    } else {
+        alert(data.message);
+    }
+});
+
+// REGISTER
+document.getElementById("registerForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const response = await fetch("/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            username: username.value,
+            regemail: regemail.value,
+            regpassword: regpassword.value
+        })
+    });
+
+    const data = await response.json();
+    alert(data.message);
+});
+
+</script>
+
+</body>
+</html>
